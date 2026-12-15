@@ -1,7 +1,9 @@
 """Adapter: makes Google's Gemini REST API look like LLMClient.
 
 Free Gemini keys have a small daily request limit per model, so the adapter takes a list of models:
-when one model's quota is used up (HTTP 429) it moves on to the next one for the rest of the day."""
+when one model's quota is used up (HTTP 429) it moves on to the next one for the rest of the day.
+An overloaded model (HTTP 5xx after retries) or one that times out is also skipped for a short while,
+so one slow model cannot use up a whole request's time budget (Stage 3 fix, found by the KUMA preflight)."""
 from __future__ import annotations
 
 import base64
@@ -16,6 +18,8 @@ from server.infrastructure.llm.retry_policy import RetryPolicy
 
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 QUOTA_PAUSE_SECONDS = 15 * 60  # skip a model this long after it reports "quota exceeded"
+OVERLOAD_PAUSE_SECONDS = 2 * 60  # skip a model this long after it stays overloaded or times out
+REQUEST_TIMEOUT_SECONDS = 30
 log = logging.getLogger("fridgemate.llm")
 
 
@@ -31,7 +35,7 @@ class GeminiClient(LLMClient):
                  fallback_models: list[str] | None = None, clock: Callable[[], float] = time.monotonic) -> None:
         self.api_key = api_key
         self.models = [model] + [m for m in (fallback_models or []) if m and m != model]
-        self.http = http or httpx.Client(timeout=60)
+        self.http = http or httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS)
         self.retry = retry or RetryPolicy()
         self.temperature = temperature
         self.thinking_level = thinking_level  # "low" keeps answers fast; "" leaves the model's default
@@ -72,11 +76,19 @@ class GeminiClient(LLMClient):
                 self._paused_until[model] = self._clock() + QUOTA_PAUSE_SECONDS
                 last_error = e
                 continue
+            except (httpx.HTTPStatusError, httpx.TransportError) as e:  # overloaded (5xx) or timed out
+                log.warning("Gemini model %s is unavailable (%s), trying the next model", model, type(e).__name__)
+                self._paused_until[model] = self._clock() + OVERLOAD_PAUSE_SECONDS
+                last_error = e
+                continue
             except Exception as e:  # noqa: BLE001
                 raise LLMUnavailableError(
                     f"Gemini is unavailable, please try again shortly ({e.__class__.__name__})") from e
             return self._read(model, r)
-        raise LLMUnavailableError("the free Gemini quota is used up for now; please try again later") from last_error
+        if isinstance(last_error, _QuotaExceeded):
+            raise LLMUnavailableError("the free Gemini quota is used up for now; please try again later") from last_error
+        raise LLMUnavailableError(
+            f"Gemini is unavailable, please try again shortly ({last_error.__class__.__name__})") from last_error
 
     def _call(self, model: str, body: dict) -> httpx.Response:
         def call() -> httpx.Response:
@@ -88,6 +100,8 @@ class GeminiClient(LLMClient):
             return r
 
         def retryable(e: Exception) -> bool:
+            if isinstance(e, httpx.TimeoutException):
+                return False  # a slow model rarely recovers within seconds: move on to the next model
             return isinstance(e, (httpx.TransportError, httpx.HTTPStatusError))
 
         return self.retry.run(call, retryable)

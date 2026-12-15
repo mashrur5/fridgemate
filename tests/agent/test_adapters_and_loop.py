@@ -72,6 +72,47 @@ def test_gemini_moves_to_fallback_model_when_quota_is_used_up():
     assert client.last_model == "backup"
 
 
+def _model_handler(calls, fail):
+    def handler(request: httpx.Request):
+        model = request.url.path.split("/")[-1].split(":")[0]
+        calls.append(model)
+        if model == "main":
+            return fail(request)
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "{}"}]}}]})
+    return handler
+
+
+def test_gemini_moves_to_fallback_model_when_overloaded():
+    # Stage 3 defect: a 503 "high demand" on the main model used to fail the request instead of falling back
+    calls = []
+    client = GeminiClient("k", "main", http=httpx.Client(transport=httpx.MockTransport(
+        _model_handler(calls, lambda r: httpx.Response(503)))), fallback_models=["backup"],
+        retry=RetryPolicy(3, sleep=lambda s: None), clock=lambda: 0.0)
+    client.generate("s", [Message("user", "x")])
+    client.generate("s", [Message("user", "y")])
+    assert calls == ["main", "main", "main", "backup", "backup"]  # retried, then skipped for a while
+    assert client.last_model == "backup"
+
+
+def test_gemini_timeout_is_not_retried_and_falls_back():
+    calls = []
+
+    def timeout(request):
+        raise httpx.ReadTimeout("slow", request=request)
+
+    client = GeminiClient("k", "main", http=httpx.Client(transport=httpx.MockTransport(_model_handler(calls, timeout))),
+                          fallback_models=["backup"], retry=RetryPolicy(3, sleep=lambda s: None), clock=lambda: 0.0)
+    client.generate("s", [Message("user", "x")])
+    assert calls == ["main", "backup"]  # a timeout moves on at once instead of waiting 3 times
+
+
+def test_gemini_every_model_overloaded_is_reported_as_unavailable():
+    client = GeminiClient("k", "main", http=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503))),
+                          fallback_models=["backup"], retry=RetryPolicy(2, sleep=lambda s: None), clock=lambda: 0.0)
+    with pytest.raises(LLMUnavailableError, match="unavailable"):
+        client.generate("s", [Message("user", "x")])
+
+
 def test_factory_picks_client_from_config():
     assert isinstance(LLMClientFactory(Config(gemini_api_key="x")).create_client(), GeminiClient)
     assert isinstance(LLMClientFactory(Config(llm_provider="ollama")).create_client(), OllamaClient)
