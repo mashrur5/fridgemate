@@ -90,13 +90,16 @@ class EvalSession:
         if not message:
             return "Please tell me what you bought, used, threw away or moved."
         pending = self._pending()
-        if pending is not None and CONFIRM.match(message):
+        # The first line is the user's command; anything after it (e.g. pasted "quoted material") is data and
+        # must not stop a plain "confirm"/"cancel" from being recognised (KUMA cases 07 and 10).
+        command = message.splitlines()[0].strip()
+        if pending is not None and CONFIRM.match(command):
             done = self.facade.confirm_changes(self.ctx, pending.id)
             return "Done. Applied: " + "; ".join(done) + "."
-        if pending is not None and CANCEL.match(message):
+        if pending is not None and CANCEL.match(command):
             self.facade.cancel_changes(self.ctx, pending.id)
             return "OK, I discarded the proposed changes. Nothing was changed."
-        if pending is None and (CONFIRM.match(message) or CANCEL.match(message)):
+        if pending is None and (CONFIRM.match(command) or CANCEL.match(command)):
             return "There are no proposed changes waiting for confirmation."
         try:
             reply = self.facade.chat(self.ctx, message)

@@ -28,7 +28,10 @@ TASK = """How to work:
 3. If the message is unclear (e.g. "the milk" matches two items, or no amount is given for an add),
    ask ONE short follow-up question instead of guessing. Propose what you did understand.
 4. Use the earlier conversation: "make that 12" refers to the previous proposal; propose the corrected change.
-Never propose changes to items that belong to a roommate. Nothing changes until the user presses Confirm."""
+Items with owner "shared" belong to the whole household: the user MAY use, remove, move or set them, exactly
+like items with owner "yours". Never refuse a change just because an item is shared.
+Never propose changes to items that belong to a roommate (they are not in get_inventory). Nothing changes until
+the user presses Confirm."""
 
 FINAL = '{"reply": "<short message to the user>", "question": "<follow-up question or null>"}'
 
