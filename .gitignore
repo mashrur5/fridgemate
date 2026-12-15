@@ -238,3 +238,7 @@ web/tsconfig.tsbuildinfo
 
 # Personal demo recording script (kept local only)
 docs/stage2/demo/demo-script.md
+
+# Stage 3: KUMA build outputs (recreated by kuma/build.ps1 or kuma/build.sh)
+kuma/course-demo/my-agent.jar
+kuma/course-demo/fridgemate/
