@@ -4,9 +4,10 @@ The KUMA runner starts `java -jar my-agent.jar --eval-session`; the Java bridge 
 starts this module once per Case and forwards the JSON lines unchanged:
 
     stdin : {"id": "1", "input": "<user message>", "otlp": {...}}     one line per Input
-    stdout: {"id": "1", "output": "<agent answer>", "telemetry_export_ok": false}
+    stdout: {"id": "1", "output": "<agent answer>", "telemetry_export_ok": true|false}
 
-stdout carries JSON only; every diagnostic goes to stderr. The agent, its conversation memory, the open
+Each Input is traced with its own OTLP settings (server/eval_tracing.py); telemetry_export_ok is true only
+when that export was confirmed. stdout carries JSON only; every diagnostic goes to stderr. The agent, its conversation memory, the open
 proposal and the household data live outside the input loop, so every Input of one Case shares them.
 
 The user is Alice in a seeded two-person household (Alice and her roommate Bob). Messages go to the real
@@ -22,12 +23,15 @@ from dataclasses import replace
 from datetime import date, timedelta
 from typing import Callable, Optional, TextIO
 
+from server import eval_tracing
 from server.application.container import build_facade
 from server.application.facade import FridgemateFacade, ItemInput
 from server.application.request_context import RequestContext
 from server.config import Config
 from server.domain.errors import FridgemateError
+from server.eval_tracing import StepTracer
 from server.infrastructure.llm import LLMClient, LLMUnavailableError
+from server.infrastructure.llm.factory import LLMClientFactory
 
 PASSWORD = "eval-session-only-password"
 
@@ -111,19 +115,36 @@ class EvalSession:
         return " ".join(p.strip() for p in parts if p and p.strip())
 
 
-def serve(session: EvalSession, stdin: TextIO, stdout: TextIO) -> int:
+def _answer(session: EvalSession, message: str) -> str:
+    try:
+        return session.answer(message)
+    except (FridgemateError, ValueError) as e:  # a rule refused the request: this is the app's answer
+        return f"Sorry, I couldn't do that: {e}"
+
+
+def serve(session: EvalSession, stdin: TextIO, stdout: TextIO,
+          tracer_factory: Callable[[Optional[dict]], Optional[StepTracer]] = StepTracer.from_settings) -> int:
     """Reads one JSON request per line until EOF and writes one JSON response per request."""
     for line in stdin:
         if not line.strip():
             continue
         request = json.loads(line)
         request_id = str(request["id"])
-        try:
-            output = session.answer(str(request.get("input", "")))
-        except (FridgemateError, ValueError) as e:  # a rule refused the request: this is the app's answer
-            output = f"Sorry, I couldn't do that: {e}"
-        log(f"input {request_id} answered ({len(output)} chars)")
-        stdout.write(json.dumps({"id": request_id, "output": output, "telemetry_export_ok": False}) + "\n")
+        message = str(request.get("input", ""))
+        tracer, exported = tracer_factory(request.get("otlp")), False
+        if tracer is None:
+            output = _answer(session, message)
+        else:
+            with tracer.input_span(message) as span:
+                output = _answer(session, message)
+                span.set_attribute("gen_ai.output.messages", json.dumps(
+                    [{"role": "assistant", "content": output}], ensure_ascii=False))
+            try:
+                exported = tracer.finish()
+            except Exception as e:  # noqa: BLE001 - missing capture never blocks the answer
+                log("trace export failed:", type(e).__name__)
+        log(f"input {request_id} answered ({len(output)} chars), trace exported: {exported}")
+        stdout.write(json.dumps({"id": request_id, "output": output, "telemetry_export_ok": exported}) + "\n")
         stdout.flush()
     return 0
 
@@ -133,6 +154,8 @@ def build_session(llm: Optional[LLMClient] = None, today: Callable[[], date] = d
     if not llm and config.llm_provider == "gemini" and not config.gemini_api_key:
         log("GEMINI_API_KEY is not set: the agent falls back to rules and cannot answer free text")
         config = replace(config, llm_provider="none")
+    if eval_tracing.enable():  # tool spans; model spans come from the TracedLLMClient decorator
+        llm = eval_tracing.TracedLLMClient(llm or LLMClientFactory(config).create_client())
     facade = build_facade(config, llm=llm, in_memory=True, today=today)
     ctx = seed_household(facade, today())
     log(f"session ready: provider={facade.ai_status()['provider']}, {len(SEED_ITEMS)} seeded items")

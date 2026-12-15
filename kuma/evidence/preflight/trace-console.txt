@@ -1,0 +1,9 @@
+﻿[eval-session] session ready: provider=gemini, 12 seeded items
+Gemini model gemini-3.5-flash is unavailable (HTTPStatusError), trying the next model
+[eval-session] trace tool get_inventory The user wants to know about items in their fridge that expire soon. I need to check the current inventory first. -> [{"id": "f5eacbdb-86ec-423f-ba32-29adab2ef920", "name": "Old milk", "amount": 1, "u
+[eval-session] trace final  I have identified the items in the fridge that are expired or expiring soon based on the inventory list.
+[eval-session] input 1 answered (236 chars), trace exported: True
+Trace spans/models/tools: 4 2 1
+Trace reasons: ['trace_attribute_not_allowlisted']
+Redacted or partial Evidence is not complete capture.
+Preflight: execution PASS; 1 Inputs in one Java session

@@ -28,7 +28,15 @@ class Tool(ABC):
     def run(self, ctx: RequestContext, args: dict) -> Any: ...
 
 
+def _run_directly(name: str, args: dict, call: Callable[[], Any]) -> Any:
+    return call()
+
+
 class ToolRegistry:
+    # Observation hook: wraps every executed tool call. The default runs it directly; the KUMA evaluation
+    # session replaces it to record one trace span per tool call (Stage 3).
+    call_hook: Callable[[str, dict, Callable[[], Any]], Any] = staticmethod(_run_directly)
+
     def __init__(self, tools: list[Tool]) -> None:
         self.tools = {t.name: t for t in tools}
 
@@ -36,6 +44,9 @@ class ToolRegistry:
         return "\n".join(f"- {t.name}: {t.description} Args: {t.args_help}" for t in self.tools.values())
 
     def run(self, name: str, ctx: RequestContext, args: dict) -> Any:
+        return ToolRegistry.call_hook(name, args, lambda: self._run(name, ctx, args))
+
+    def _run(self, name: str, ctx: RequestContext, args: dict) -> Any:
         tool = self.tools.get(name)
         if tool is None:
             return {"error": f"unknown tool '{name}'. Use one of: {', '.join(self.tools)}"}

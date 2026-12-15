@@ -14,7 +14,7 @@ RUN python -m pip install --no-cache-dir "kuma-defuzex[otlp]==0.3.10"
 # Fridgemate agent (staged into ./fridgemate by kuma/build.ps1 or kuma/build.sh)
 RUN python3 -m venv /opt/fridgemate-venv
 COPY fridgemate /opt/fridgemate
-RUN /opt/fridgemate-venv/bin/pip install --no-cache-dir /opt/fridgemate
+RUN /opt/fridgemate-venv/bin/pip install --no-cache-dir "/opt/fridgemate[eval]"
 ENV FRIDGEMATE_PYTHON=/opt/fridgemate-venv/bin/python FRIDGEMATE_HOME=/opt/fridgemate
 
 COPY evaluate.py preflight.py java_session.py local_model.py ./
