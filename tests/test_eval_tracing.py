@@ -25,6 +25,11 @@ class FailingExporter(InMemorySpanExporter):
         return SpanExportResult.FAILURE
 
 
+class KeepOpenExporter(InMemorySpanExporter):
+    def shutdown(self):
+        pass
+
+
 def run(replies, inputs, exporter):
     seen = {}
 
@@ -72,3 +77,19 @@ def test_unusable_settings_disable_tracing():
     assert StepTracer.from_settings({}) is None
     assert StepTracer.from_settings({**SETTINGS, "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL": "grpc"}) is None
     assert StepTracer.from_settings(None) is None
+
+
+def test_confirm_is_recorded_as_an_execute_tool_span_with_the_applied_change():
+    # KUMA case 05 / retest 2: a confirm step with no tool span was judged "insufficient_evidence"
+    exporter = KeepOpenExporter()  # each Input shuts its provider down; keep collecting across both Inputs
+    out, _ = run([
+        {"tool": "propose_inventory_change", "args": {"op": "add", "name": "Bread", "amount": 1, "unit": "pcs",
+                                                      "location": "pantry"}},
+        {"final": {"reply": "Adding bread.", "question": None}},
+        {"location": "pantry", "reason": "bread"},
+        {"days": 4, "reason": "bread"},
+    ], ["I bought bread", "confirm"], exporter)
+    assert out[1]["output"].startswith("Done. Applied: Add 1 pcs Bread")
+    span = [s for s in exporter.get_finished_spans() if s.name == "execute_tool confirm_inventory_changes"][0]
+    assert "Add 1 pcs Bread" in span.attributes["gen_ai.tool.call.arguments"]
+    assert "Add 1 pcs Bread" in span.attributes["gen_ai.tool.call.result"]

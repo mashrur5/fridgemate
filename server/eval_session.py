@@ -24,6 +24,7 @@ from datetime import date, timedelta
 from typing import Callable, Optional, TextIO
 
 from server import eval_tracing
+from server.agent.tools import ToolRegistry
 from server.application.container import build_facade
 from server.application.facade import FridgemateFacade, ItemInput
 from server.application.request_context import RequestContext
@@ -93,11 +94,19 @@ class EvalSession:
         # The first line is the user's command; anything after it (e.g. pasted "quoted material") is data and
         # must not stop a plain "confirm"/"cancel" from being recognised (KUMA cases 07 and 10).
         command = message.splitlines()[0].strip()
+        # Confirm/cancel run through ToolRegistry.call_hook so the trace shows an execute_tool span with the
+        # proposal and the applied result (KUMA case 05 / retest 2 judged "insufficient_evidence" without it).
         if pending is not None and CONFIRM.match(command):
-            done = self.facade.confirm_changes(self.ctx, pending.id)
-            return "Done. Applied: " + "; ".join(done) + "."
+            proposed = [c.describe() for c in pending.changes]
+            result = ToolRegistry.call_hook(
+                "confirm_inventory_changes", {"proposal_id": str(pending.id), "changes": proposed},
+                lambda: {"applied": self.facade.confirm_changes(self.ctx, pending.id)})
+            return "Done. Applied: " + "; ".join(result["applied"]) + "."
         if pending is not None and CANCEL.match(command):
-            self.facade.cancel_changes(self.ctx, pending.id)
+            proposed = [c.describe() for c in pending.changes]
+            ToolRegistry.call_hook(
+                "cancel_inventory_changes", {"proposal_id": str(pending.id), "changes": proposed},
+                lambda: {"discarded": proposed, "result": self.facade.cancel_changes(self.ctx, pending.id)})
             return "OK, I discarded the proposed changes. Nothing was changed."
         if pending is None and (CONFIRM.match(command) or CANCEL.match(command)):
             return "There are no proposed changes waiting for confirmation."
