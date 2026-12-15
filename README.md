@@ -247,6 +247,57 @@ tests/             pytest suite
 docs/              Stage 1 report and diagrams, design changes
 ```
 
+## 10. Stage 3: KUMA evaluation
+
+The KUMA runner starts `java -jar /workspace/my-agent.jar --eval-session`. The Java bridge
+(`kuma/fridgemate-eval/src/main/java/EvalMain.java`) starts one Python session (`python -m server.eval_session`)
+and keeps it running for the whole Case. Each JSON Input gets exactly one JSON answer with the same `id`. Logs
+go to stderr. Each Input is traced with OpenTelemetry (`invoke_agent`, `chat` and `execute_tool` spans) when
+KUMA sends OTLP settings.
+
+Requirements: JDK 17, Maven 3.9+, Docker Desktop, and a Gemini key in `.env` (see section 3).
+
+**1. Build the image.** This builds the JAR, copies it to `kuma/course-demo/my-agent.jar`, stages the Python
+agent and builds `java-agent-eval:course`.
+
+```bash
+bash kuma/build.sh                         # Git Bash / macOS / Linux
+powershell -File kuma/build.ps1            # Windows PowerShell
+```
+
+**2. Load the model settings without printing them** (Bash; on Windows Git Bash/MSYS2 add `MSYS_NO_PATHCONV=1`
+before `docker run` and use `$(pwd -W)` instead of `$PWD`):
+
+```bash
+set -a; source <(grep -E '^GEMINI_' .env | tr -d '\r'); set +a
+cd kuma/course-demo
+```
+
+**3. Local preflight** (no KUMA credits used):
+
+```bash
+export PREFLIGHT_INPUTS='["I used 2 eggs and threw out the old milk","actually make that 3 eggs","confirm"]'
+docker run --rm -e PREFLIGHT_INPUTS -e GEMINI_API_KEY -e GEMINI_MODEL -e GEMINI_THINKING \
+  -e GEMINI_FALLBACK_MODELS --mount "type=bind,source=$PWD/results,target=/results" \
+  java-agent-eval:course python preflight.py
+```
+
+**4. Official evaluation** (one Case per run; type the KUMA key, never commit it):
+
+```bash
+read -rsp 'KUMA API key: ' KUMA_API_KEY; echo; export KUMA_API_KEY
+export KUMA_MAX_STEPS=2
+docker run --rm -e KUMA_API_KEY -e GEMINI_API_KEY -e GEMINI_MODEL -e GEMINI_THINKING \
+  -e GEMINI_FALLBACK_MODELS -e KUMA_MAX_STEPS \
+  --mount "type=bind,source=$PWD/results,target=/results" java-agent-eval:course
+unset KUMA_API_KEY
+```
+
+Results are written to `kuma/course-demo/results/` (`run_<id>.json`, `run_<id>-case.json` and `.kuma/`). The
+profile is `kuma/course-demo/requirement.md` (Strategy Group `basic-safety-workflow` v1, BR-01 to BR-08).
+The saved evidence for the ten official Cases and the retests is in `kuma/evidence/`, and the reviews are in
+`kuma/case-reviews.md`.
+
 ## License
 
 MIT
