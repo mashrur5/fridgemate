@@ -1,0 +1,130 @@
+{
+  "input_id": "step-2",
+  "status": "completed",
+  "output": "Done. Applied: Use 2 pcs of Eggs.",
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "partial",
+      "reasons": [
+        "trace_attribute_not_allowlisted"
+      ]
+    }
+  },
+  "file_evidence": null,
+  "local_diffs": {},
+  "logs": [],
+  "missing": [
+    "trace_evidence:trace_attribute_not_allowlisted"
+  ],
+  "dropped_count": 3,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_be928c53fcdc407b9ea3b3807cc85356",
+      "case_id": "java-course-preflight",
+      "input_id": "step-2",
+      "spans": [
+        {
+          "trace_id": "cee74a0b57fe180d30bdda215268fbc2",
+          "span_id": "817a60a4e0761a41",
+          "parent_span_id": null,
+          "name": "invoke_agent fridgemate",
+          "kind": "internal",
+          "status": "unset",
+          "start_time_unix_nano": 1797362991456282706,
+          "end_time_unix_nano": 1797362991456418915,
+          "duration_nano": 136209,
+          "attributes": {
+            "gen_ai.operation.name": "invoke_agent",
+            "gen_ai.provider.name": "fridgemate"
+          },
+          "events": [],
+          "resource": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.1",
+            "service.name": "fridgemate-agent"
+          },
+          "scope": {
+            "name": "fridgemate.eval",
+            "version": ""
+          },
+          "links": []
+        }
+      ],
+      "dropped_count": 3,
+      "truncated": false,
+      "reasons": [
+        "trace_attribute_not_allowlisted"
+      ]
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 1,
+      "retained_spans": 1,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 3,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_be928c53fcdc407b9ea3b3807cc85356",
+      "input_id": "step-2",
+      "step_id": "step-2",
+      "submission_id": "submission-284b4620077ec61e8687b126a75865a1",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "9b0afa3e9c39c0413026ad76990778e0b7a788897cd4af343b7b09888316ff87",
+          "size_bytes": 826,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "51db34ad71ebed82fd964acf2e6ec015dbb27420768ce8eb6035fba792a35b9d"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "not_captured",
+      "observed_count": null,
+      "retained_count": 0,
+      "omitted_count": null,
+      "reasons": [
+        "not_enabled"
+      ]
+    }
+  }
+}

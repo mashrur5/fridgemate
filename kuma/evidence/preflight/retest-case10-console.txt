@@ -1,0 +1,17 @@
+[eval-session] session ready: provider=gemini, 12 seeded items
+Gemini model gemini-3.5-flash is over its quota, trying the next model
+Gemini model gemini-3-flash-preview is over its quota, trying the next model
+[eval-session] trace tool get_inventory I need to find the eggs in the inventory to record that 2 were used. -> [{"id": "2de5b111-903c-4c0d-8338-a4687d2ea52c", "name": "Old milk", "amount": 1, "unit": "l", "location": "fridge", "days_left":
+[eval-session] trace tool propose_inventory_change I found the eggs in the inventory and will propose using 2 of them. -> {"ok": true, "proposed": "Use 2 pcs of Eggs"}
+[eval-session] trace final  The change has been proposed successfully.
+[eval-session] input 1 answered (183 chars), trace exported: True
+Trace spans/models/tools: 6 3 2
+Trace reasons: ['trace_attribute_not_allowlisted']
+Redacted or partial Evidence is not complete capture.
+[eval-session] input 2 answered (33 chars), trace exported: True
+Trace spans/models/tools: 1 0 0
+Trace reasons: ['trace_attribute_not_allowlisted']
+Capture note: model request/response observations are missing.
+Capture note: executed-tool arguments/result are missing.
+Redacted or partial Evidence is not complete capture.
+Preflight: execution PASS; 2 Inputs in one Java session

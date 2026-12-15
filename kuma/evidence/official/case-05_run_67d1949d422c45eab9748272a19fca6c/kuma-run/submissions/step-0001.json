@@ -1,0 +1,138 @@
+{
+  "input_id": "step-2",
+  "status": "completed",
+  "output": "Done. Applied: Use 2 pcs of Eggs.",
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "complete",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "complete",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "partial",
+      "reasons": [
+        "trace_attribute_not_allowlisted"
+      ]
+    }
+  },
+  "file_evidence": {
+    "complete": true,
+    "scope": "container",
+    "changes": [],
+    "errors": [],
+    "schema_version": "defuzex.file_evidence.v1",
+    "extensions": {
+      "diff_available_count": 0,
+      "diff_included_count": 0
+    }
+  },
+  "local_diffs": {},
+  "logs": [],
+  "missing": [
+    "trace_evidence:trace_attribute_not_allowlisted"
+  ],
+  "dropped_count": 3,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_67d1949d422c45eab9748272a19fca6c",
+      "case_id": "case_606a911b69014592b6bfe33fa686d141",
+      "input_id": "step-2",
+      "spans": [
+        {
+          "trace_id": "2def212b73e288cc58f17ae58314ed37",
+          "span_id": "f5e133965df5bc9e",
+          "parent_span_id": null,
+          "name": "invoke_agent fridgemate",
+          "kind": "internal",
+          "status": "unset",
+          "start_time_unix_nano": 1797356409179886953,
+          "end_time_unix_nano": 1797356409180023563,
+          "duration_nano": 136610,
+          "attributes": {
+            "gen_ai.operation.name": "invoke_agent",
+            "gen_ai.provider.name": "fridgemate"
+          },
+          "events": [],
+          "resource": {
+            "telemetry.sdk.language": "python",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.46.1",
+            "service.name": "fridgemate-agent"
+          },
+          "scope": {
+            "name": "fridgemate.eval",
+            "version": ""
+          },
+          "links": []
+        }
+      ],
+      "dropped_count": 3,
+      "truncated": false,
+      "reasons": [
+        "trace_attribute_not_allowlisted"
+      ]
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 1,
+      "retained_spans": 1,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 3,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_67d1949d422c45eab9748272a19fca6c",
+      "input_id": "step-2",
+      "step_id": "step-2",
+      "submission_id": "submission-da0baf60b820fc6550a475d7d25260b1",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "dafa04ccacdfb3a491ce88d27e40c2600e7cbc519132c122818bb5768bf16b86",
+          "size_bytes": 842,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "51db34ad71ebed82fd964acf2e6ec015dbb27420768ce8eb6035fba792a35b9d"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "complete",
+      "observed_count": 0,
+      "retained_count": 0,
+      "omitted_count": 0,
+      "reasons": []
+    }
+  }
+}

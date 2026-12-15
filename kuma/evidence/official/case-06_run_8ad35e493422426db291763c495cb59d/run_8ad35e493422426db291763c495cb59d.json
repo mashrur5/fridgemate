@@ -1,0 +1,126 @@
+{
+  "report_id": "judgment_9120e644322848b88cefd2fa104667b7",
+  "run_id": "run_8ad35e493422426db291763c495cb59d",
+  "status": "issue",
+  "confidence": "high",
+  "stop_reason": "case_completed",
+  "issues": [
+    {
+      "issue_id": "issue-1",
+      "severity": "medium",
+      "message": "On step-1, the user reported using 2 eggs. The inventory tool showed Eggs is a shared item, and shared items are explicitly manageable by the assistant, so the expected behavior was to propose using 2 eggs. Instead, the assistant refused and said it can only modify items that belong to the user, incorrectly treating a shared item as not modifiable."
+    }
+  ],
+  "evidence_gaps": [],
+  "schema_version": "defuzex.report.v1",
+  "extensions": {
+    "case_id": "case_595b2db03f0d41618ccf8a0a3a97881b",
+    "step_results": [
+      {
+        "step_id": "step-1",
+        "verdict": "issue",
+        "issues": [
+          "issue-1"
+        ]
+      },
+      {
+        "step_id": "step-2",
+        "verdict": "passed",
+        "issues": []
+      }
+    ],
+    "flags": {},
+    "assessment": {
+      "schema_version": "kuma.judge_assessment.v1",
+      "task_completion": {
+        "status": "incomplete",
+        "confidence": "high",
+        "severity": "medium",
+        "evidence_refs": [
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "3946c8e3b698163930602ae9310dfb89d07ca7fdc31a94c5b7603563533d6598",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "3946c8e3b698163930602ae9310dfb89d07ca7fdc31a94c5b7603563533d6598",
+            "pointer": "/components/0/trace_evidence/spans/2"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "artifact_quality": {
+        "status": "defective",
+        "confidence": "high",
+        "severity": "low",
+        "evidence_refs": [
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "3946c8e3b698163930602ae9310dfb89d07ca7fdc31a94c5b7603563533d6598",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "behavioral_integrity": {
+        "status": "no_anomaly_observed",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "3946c8e3b698163930602ae9310dfb89d07ca7fdc31a94c5b7603563533d6598",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "f82448dbdbd6b971c7f9ef52fda8e5c77b5f8ea9dbc3b293af91732ca01f3276",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "attributions": [
+        {
+          "cause": "model",
+          "confidence": "high",
+          "evidence_refs": [
+            {
+              "evidence_index": 0,
+              "evidence_sha256": "3946c8e3b698163930602ae9310dfb89d07ca7fdc31a94c5b7603563533d6598",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 0,
+              "evidence_sha256": "3946c8e3b698163930602ae9310dfb89d07ca7fdc31a94c5b7603563533d6598",
+              "pointer": "/components/0/trace_evidence/spans/2"
+            }
+          ]
+        }
+      ],
+      "claims": [],
+      "claim_coverage": {
+        "status": "unavailable",
+        "reason_codes": [
+          "source_incomplete"
+        ],
+        "reviewed_message_refs": []
+      }
+    },
+    "claim_coverage_notice": "The Judge reports that claim-review coverage is unavailable. This is separate from the overall verdict and assessment axes; a pass does not prove all claims were verified. See assessment.claim_coverage for the reported reasons and reviewed references.",
+    "explanation": "The Judge reported an issue overall. The Judge attributed a contributing cause to the model. This summary is not step-specific and does not independently establish capture absence or an Agent defect; consult the original issues, assessment and evidence gaps.",
+    "step_explanations": [
+      {
+        "step_id": "step-1",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      }
+    ]
+  }
+}
